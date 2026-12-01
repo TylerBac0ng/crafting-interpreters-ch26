@@ -1,0 +1,79 @@
+// 25.3: two-dimensional vector "objects" made only of closures. Vector()
+// is the constructor. The object it returns is a closure that takes a
+// method name and returns that method, already bound to the vector's x and
+// y, so a call looks like v("add")(w). The methods are closures too, and
+// they all share the same x and y.
+fun Vector(x, y) {
+  fun getX() { return x; }
+  fun getY() { return y; }
+
+  fun add(other) {
+    return Vector(x + other("x")(), y + other("y")());
+  }
+
+  fun scale(factor) {
+    return Vector(x * factor, y * factor);
+  }
+
+  fun equals(other) {
+    return x == other("x")() and y == other("y")();
+  }
+
+  fun toString() {
+    return "(" + str(x) + ", " + str(y) + ")";
+  }
+
+  // Changes this vector. Every method sees the change, since they all
+  // capture the same two variables.
+  fun moveBy(dx, dy) {
+    x = x + dx;
+    y = y + dy;
+  }
+
+  fun self(method) {
+    switch (method) {
+      case "x": return getX;
+      case "y": return getY;
+      case "add": return add;
+      case "scale": return scale;
+      case "equals": return equals;
+      case "toString": return toString;
+      case "moveBy": return moveBy;
+    }
+    error("Undefined method '" + str(method) + "'.");
+  }
+
+  return self;
+}
+
+var a = Vector(1, 2);
+var b = Vector(3, 4);
+print "a = " + a("toString")();
+print "b = " + b("toString")();
+print "a.x = " + str(a("x")()) + ", a.y = " + str(a("y")());
+
+var c = a("add")(b);
+print "a + b = " + c("toString")();
+print "a and b didn't change: " + a("toString")() + " " + b("toString")();
+print "(a + b) * 2 = " + c("scale")(2)("toString")();
+print "a + b == (4, 6): " + str(c("equals")(Vector(4, 6)));
+
+// A bound method keeps working on its own vector.
+var addToA = a("add");
+print "a + (10, 10) = " + addToA(Vector(10, 10))("toString")();
+
+// moveBy changes the variables that every method of a captured.
+a("moveBy")(5, 5);
+print "a after moveBy(5, 5) = " + a("toString")();
+print "addToA sees it: " + addToA(Vector(0, 0))("toString")();
+print "c is its own vector: " + c("toString")();
+
+// Adding up a list of vectors with a loop.
+var sum = Vector(0, 0);
+for (var i = 1; i <= 4; i = i + 1) {
+  sum = sum("add")(Vector(i, i * i));
+}
+print "sum of (i, i * i) for i = 1 to 4: " + sum("toString")();
+
+// An unknown method is a runtime error, like calling a missing method.
+a("length")();

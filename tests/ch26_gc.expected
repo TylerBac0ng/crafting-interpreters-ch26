@@ -1,0 +1,16 @@
+sizeof(Obj) = 8
+2
+garbage
+<fn counter>
+second collection frees nothing: yes
+interned before: yes
+interned after: no
+back to the same bytes: yes
+pinned: pinned, still interned: yes
+2000
+2003
+1999
+collected on its own: yes
+garbage freed (under 512 KB in use): yes
+stack: 0, frames: 0
+everything freed: yes

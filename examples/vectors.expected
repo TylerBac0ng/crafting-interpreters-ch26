@@ -1,0 +1,16 @@
+a = (1, 2)
+b = (3, 4)
+a.x = 1, a.y = 2
+a + b = (4, 6)
+a and b didn't change: (1, 2) (3, 4)
+(a + b) * 2 = (8, 12)
+a + b == (4, 6): true
+a + (10, 10) = (11, 12)
+a after moveBy(5, 5) = (6, 7)
+addToA sees it: (6, 7)
+c is its own vector: (4, 6)
+sum of (i, i * i) for i = 1 to 4: (10, 30)
+Undefined method 'length'.
+[line 43] in self()
+[line 79] in script
+exit 70

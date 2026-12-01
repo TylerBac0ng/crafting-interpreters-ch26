@@ -1,0 +1,105 @@
+-- the book's closures
+outside
+stack: 0, frames: 0, open upvalues: 0
+doughnut
+bagel
+stack: 0, frames: 0, open upvalues: 0
+updated
+updated
+updated
+after return
+stack: 0, frames: 0, open upvalues: 0
+return from outer
+create inner closure
+value
+stack: 0, frames: 0, open upvalues: 0
+3
+1
+stack: 0, frames: 0, open upvalues: 0
+block
+reuses the slot
+stack: 0, frames: 0, open upvalues: 0
+done
+stack: 0, frames: 0, open upvalues: 0
+15
+<fn add>
+function
+<fn add>
+stack: 0, frames: 0, open upvalues: 0
+stack: 0, frames: 0, open upvalues: 0
+kept
+stack: 0, frames: 0, open upvalues: 0
+-- errors in closures
+Operands must be two numbers or two strings.
+[line 4] in inner()
+[line 8] in script
+stack: 0, frames: 0, open upvalues: 0
+Operands must be two numbers or two strings.
+[line 4] in outer()
+[line 6] in script
+stack: 0, frames: 0, open upvalues: 0
+Expected 0 arguments but got 1.
+[line 1] in script
+stack: 0, frames: 0, open upvalues: 0
+stack: 0, frames: 0, open upvalues: 0
+[line 1] Error at 'v256': Too many closure variables in function.
+stack: 0, frames: 0, open upvalues: 0
+-- 22.3 with closures: a captured const
+[line 1] Error at 'c': Can't assign to constant 'c'.
+stack: 0, frames: 0, open upvalues: 0
+[line 1] Error at 'c': Can't assign to constant 'c'.
+stack: 0, frames: 0, open upvalues: 0
+read only
+stack: 0, frames: 0, open upvalues: 0
+-- 22.4 with closures: slots past 255 and a growing stack
+first last
+stack: 0, frames: 0, open upvalues: 0
+after
+after
+again
+stack: 0, frames: 0, open upvalues: 0
+-- 23.x with closures: continue and switch close upvalues
+0
+1
+stack: 0, frames: 0, open upvalues: 0
+do 0
+do 1
+stack: 0, frames: 0, open upvalues: 0
+case
+stack: 0, frames: 0, open upvalues: 0
+-- 25.1: only functions with upvalues are closures
+false
+stack: 0, frames: 0, open upvalues: 0
+no upvalues: 1
+no upvalues, called: 1
+one upvalue: 3
+true
+stack: 0, frames: 0, open upvalues: 0
+-- 25.2: a new loop variable for each iteration
+1
+2
+stack: 0, frames: 0, open upvalues: 0
+012
+stack: 0, frames: 0, open upvalues: 0
+2
+5
+stack: 0, frames: 0, open upvalues: 0
+20
+1
+stack: 0, frames: 0, open upvalues: 0
+1
+3
+stack: 0, frames: 0, open upvalues: 0
+1
+2
+stack: 0, frames: 0, open upvalues: 0
+00
+11
+stack: 0, frames: 0, open upvalues: 0
+10
+stack: 0, frames: 0, open upvalues: 0
+2
+2
+stack: 0, frames: 0, open upvalues: 0
+3
+stack: 0, frames: 0, open upvalues: 0

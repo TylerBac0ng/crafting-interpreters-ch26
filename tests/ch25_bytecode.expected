@@ -1,0 +1,107 @@
+-- a closure and a plain function
+== f ==
+0000    1 OP_GET_UPVALUE      0
+0002    | OP_RETURN
+0003    | OP_NIL
+0004    | OP_RETURN
+== g ==
+0000    1 OP_NIL
+0001    | OP_RETURN
+== <script> ==
+0000    1 OP_CONSTANT         0 '1'
+0002    | OP_CLOSURE          1 <fn f>
+0004      |                     local 1
+0007    | OP_CONSTANT         2 '<fn g>'
+0009    | OP_POP
+0010    | OP_POP
+0011    | OP_CLOSE_UPVALUE
+0012    | OP_NIL
+0013    | OP_RETURN
+-- an upvalue of an upvalue
+== inner ==
+0000    1 OP_GET_UPVALUE      0
+0002    | OP_RETURN
+0003    | OP_NIL
+0004    | OP_RETURN
+== middle ==
+0000    1 OP_CLOSURE          0 <fn inner>
+0002      |                     upvalue 0
+0005    | OP_NIL
+0006    | OP_RETURN
+== <script> ==
+0000    1 OP_CONSTANT         0 '1'
+0002    | OP_CLOSURE          1 <fn middle>
+0004      |                     local 1
+0007    | OP_POP
+0008    | OP_CLOSE_UPVALUE
+0009    | OP_NIL
+0010    | OP_RETURN
+-- a loop that captures its variable
+== f ==
+0000    1 OP_GET_UPVALUE      0
+0002    | OP_RETURN
+0003    | OP_NIL
+0004    | OP_RETURN
+== <script> ==
+0000    1 OP_CONSTANT         0 '0'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CONSTANT         1 '3'
+0006    | OP_LESS
+0007    | OP_JUMP_IF_FALSE    7 -> 53
+0010    | OP_POP
+0011    | OP_JUMP            11 -> 25
+0014    | OP_GET_LOCAL        1
+0016    | OP_CONSTANT         2 '1'
+0018    | OP_ADD
+0019    | OP_SET_LOCAL        1
+0021    | OP_POP
+0022    | OP_LOOP            22 -> 2
+0025    | OP_GET_LOCAL        1
+0027    | OP_CONSTANT         3 '1'
+0029    | OP_EQUAL
+0030    | OP_JUMP_IF_FALSE   30 -> 40
+0033    | OP_POP
+0034    | OP_JUMP            34 -> 47
+0037    | OP_JUMP            37 -> 41
+0040    | OP_POP
+0041    | OP_CLOSURE          4 <fn f>
+0043      |                     local 1
+0046    | OP_POP
+0047    | OP_CLOSE_LOCAL      1
+0050    | OP_LOOP            50 -> 14
+0053    | OP_POP
+0054    | OP_CLOSE_UPVALUE
+0055    | OP_NIL
+0056    | OP_RETURN
+-- a loop that doesn't
+== <script> ==
+0000    1 OP_CONSTANT         0 '0'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CONSTANT         1 '3'
+0006    | OP_LESS
+0007    | OP_JUMP_IF_FALSE    7 -> 47
+0010    | OP_POP
+0011    | OP_JUMP            11 -> 25
+0014    | OP_GET_LOCAL        1
+0016    | OP_CONSTANT         2 '1'
+0018    | OP_ADD
+0019    | OP_SET_LOCAL        1
+0021    | OP_POP
+0022    | OP_LOOP            22 -> 2
+0025    | OP_GET_LOCAL        1
+0027    | OP_CONSTANT         3 '1'
+0029    | OP_EQUAL
+0030    | OP_JUMP_IF_FALSE   30 -> 40
+0033    | OP_POP
+0034    | OP_LOOP            34 -> 14
+0037    | OP_JUMP            37 -> 41
+0040    | OP_POP
+0041    | OP_GET_LOCAL        1
+0043    | OP_PRINT
+0044    | OP_LOOP            44 -> 14
+0047    | OP_POP
+0048    | OP_POP
+0049    | OP_NIL
+0050    | OP_RETURN
+0
+2

@@ -1,0 +1,180 @@
+22.1 benchmark: Intel Core i7-7700HQ, clang -O2, median of 7. The machine
+was busy (load average 15.94 20.86 32.40), so only the large gaps are reliable.
+
+== linear scan (default) ==
+     1 locals:   55.0 ns per use,  544.8 ns per declaration
+     4 locals:   61.6 ns per use,  218.2 ns per declaration
+    16 locals:   78.0 ns per use,  155.9 ns per declaration
+    64 locals:  185.4 ns per use,  283.2 ns per declaration
+   256 locals:  532.4 ns per use,  540.5 ns per declaration
+  1024 locals: 3010.2 ns per use, 3627.0 ns per declaration
+  4096 locals: 8224.2 ns per use, 15609.9 ns per declaration
+
+== hash table (-DLOCAL_HASH) ==
+     1 locals:   92.5 ns per use, 1250.0 ns per declaration
+     4 locals:  114.9 ns per use,  575.0 ns per declaration
+    16 locals:  139.1 ns per use,  523.0 ns per declaration
+    64 locals:  122.6 ns per use,  410.1 ns per declaration
+   256 locals:  157.6 ns per use,  408.5 ns per declaration
+  1024 locals:  234.9 ns per use,  520.2 ns per declaration
+  4096 locals:  402.6 ns per use,  736.3 ns per declaration
+
+24.1 and 24.3 benchmark (bench/calls_bench.c): same machine, clang -O2,
+median of 7 runs per program, load average about 2-4. Four builds:
+  default    ip in a local variable, natives checked
+  unchecked  ip in a local variable, -DUNCHECKED_NATIVES (book's natives)
+  frameip    -DFRAME_IP (book's run()), natives checked
+  both       -DFRAME_IP -DUNCHECKED_NATIVES (the book's chapter 24)
+
+Plain -O2, median of 3 alternating rounds (ms):
+                   default  unchecked  frameip   both
+  fib(27)             48.8       53.6     54.1   53.5
+  loop, no calls     911.2     1054.3   1034.4 1043.6
+  5M Lox calls       399.0      449.1    465.3  461.9
+  5M native calls    353.1      402.5    420.5  417.0
+  ns per native        14.3       16.8     15.9   15.3
+
+"unchecked" only changes callNative(), yet its loop with no calls is as slow
+as frameip. That 13% is code layout, not the ip. So the builds were run again
+with every basic block aligned (-mllvm -align-all-blocks=5), which takes most
+of the layout luck away. Two rounds, both shown (ms):
+                   default     unchecked    frameip      both
+  fib(27)          53.0 53.4   52.1 52.2    58.3 54.3    56.8 54.4
+  loop, no calls   970  972    992  991     1047 1046    1046 1047
+  5M Lox calls     431  419    424  426     472  474     480  475
+  5M native calls  385  384    386  386     427  436     431  439
+  ns per native    18.7 18.6   16.8 17.4    19.3 20.9    20.1 21.5
+
+With frameip, clang loads frame->ip from memory and stores it back for every
+instruction it dispatches (movq 8(%r14) ... movq %rcx, 8(%r14)). With the
+local, the ip stays in %r14. Aligned, that is 5-7% on the plain loop and about
+10% on calls. The native checks cost 0-2 ns per call, less than the noise.
+
+25.1 benchmark (bench/closures_bench.c): same machine, clang -O2, median of
+7 runs per program, load average about 2-3. Two builds:
+  default    only functions with upvalues are wrapped in closures (25.1)
+  always     -DALWAYS_CLOSURE, every function is a closure (the book's)
+There is no garbage collector yet, so nothing is ever freed. Allocations are
+per run of the program.
+
+Plain -O2, median of 3 alternating rounds (ms):
+                                default   always   allocations (default/always)
+  fib(27)                          40.6     39.2         11 / 15
+  5M calls, no upvalues           334.2    320.0         11 / 15
+  200K declarations, no upvalues    9.0     20.8         11 / 400,013
+  loop, no calls                  783.9    701.2          7 / 9
+  5M calls to a counter           420.9    383.7         20 / 24
+  200K closures made               25.3     26.0    400,012 / 400,014
+  200K closures made + called      31.3     29.0    400,012 / 400,014
+
+The loop with no calls doesn't run any instruction this changes, so its 12%
+is code layout again, as in 24.1. Every basic block aligned
+(-mllvm -align-all-blocks=5), median of 3 alternating rounds (ms):
+                                default   always
+  fib(27)                          37.4     41.0
+  5M calls, no upvalues           311.4    315.6
+  200K declarations, no upvalues    8.6     19.0
+  loop, no calls                  698.3    734.7
+  5M calls to a counter           390.3    372.9
+  200K closures made               27.0     27.1
+  200K closures made + called      31.0     31.0
+
+Declaring a function with no upvalues is 2.2x faster, since it no longer
+allocates anything. Calls to functions with no upvalues are within the noise
+(the rounds spread by up to 10%). Calls to a closure are about 4-5% slower
+in both sets, probably from the extra field call() stores in the frame, but the
+rounds overlap. Making closures is the same.
+
+== Chapter 26 (bench/gc_bench.c), Intel Core i7-7700HQ, clang -O2, median of 7, 3 alternating rounds
+   builds: 1 default (8 byte header, flipped marks), 2 -DBOOK_OBJ_HEADER, 3 -DCLEAR_MARKS,
+           4 -DBOOK_OBJ_HEADER -DCLEAR_MARKS, 5 -DCOPYING_GC
+== build 1 round 1
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               751.9 ms      1 collections
+  300K garbage closures             74.5 ms      0 collections
+  2M garbage strings, 400K live    756.2 ms      0 collections
+  one full collection, 400K live   15.60 ms
+== build 2 round 1
+  sizeof(Obj) 16, ObjString 24, ObjUpvalue 48, ObjClosure 40
+  2M garbage strings               755.2 ms      1 collections
+  300K garbage closures             77.5 ms      0 collections
+  2M garbage strings, 400K live    746.1 ms      0 collections
+  one full collection, 400K live   15.07 ms
+== build 3 round 1
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               765.1 ms      1 collections
+  300K garbage closures             74.0 ms      0 collections
+  2M garbage strings, 400K live    741.9 ms      0 collections
+  one full collection, 400K live   15.77 ms
+== build 4 round 1
+  sizeof(Obj) 16, ObjString 24, ObjUpvalue 48, ObjClosure 40
+  2M garbage strings               748.0 ms      1 collections
+  300K garbage closures             77.2 ms      0 collections
+  2M garbage strings, 400K live    751.7 ms      0 collections
+  one full collection, 400K live   15.23 ms
+== build 5 round 1
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               717.0 ms     45 collections
+  300K garbage closures             54.3 ms     20 collections
+  2M garbage strings, 400K live   1063.4 ms      2 collections
+  one full collection, 400K live   16.85 ms
+== build 1 round 2
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               765.1 ms      1 collections
+  300K garbage closures             74.2 ms      0 collections
+  2M garbage strings, 400K live    747.8 ms      0 collections
+  one full collection, 400K live   15.41 ms
+== build 2 round 2
+  sizeof(Obj) 16, ObjString 24, ObjUpvalue 48, ObjClosure 40
+  2M garbage strings               754.7 ms      1 collections
+  300K garbage closures             76.7 ms      0 collections
+  2M garbage strings, 400K live    746.4 ms      0 collections
+  one full collection, 400K live   15.00 ms
+== build 3 round 2
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               811.2 ms      1 collections
+  300K garbage closures             73.4 ms      0 collections
+  2M garbage strings, 400K live    763.8 ms      0 collections
+  one full collection, 400K live   16.26 ms
+== build 4 round 2
+  sizeof(Obj) 16, ObjString 24, ObjUpvalue 48, ObjClosure 40
+  2M garbage strings               757.6 ms      1 collections
+  300K garbage closures             77.7 ms      0 collections
+  2M garbage strings, 400K live    743.2 ms      0 collections
+  one full collection, 400K live   16.11 ms
+== build 5 round 2
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               719.4 ms     45 collections
+  300K garbage closures             54.6 ms     20 collections
+  2M garbage strings, 400K live   1063.2 ms      2 collections
+  one full collection, 400K live   16.00 ms
+== build 1 round 3
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               756.6 ms      1 collections
+  300K garbage closures             74.0 ms      0 collections
+  2M garbage strings, 400K live    750.2 ms      0 collections
+  one full collection, 400K live   15.39 ms
+== build 2 round 3
+  sizeof(Obj) 16, ObjString 24, ObjUpvalue 48, ObjClosure 40
+  2M garbage strings               749.8 ms      1 collections
+  300K garbage closures             76.8 ms      0 collections
+  2M garbage strings, 400K live    742.1 ms      0 collections
+  one full collection, 400K live   14.84 ms
+== build 3 round 3
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               767.0 ms      1 collections
+  300K garbage closures             73.9 ms      0 collections
+  2M garbage strings, 400K live    747.7 ms      0 collections
+  one full collection, 400K live   15.73 ms
+== build 4 round 3
+  sizeof(Obj) 16, ObjString 24, ObjUpvalue 48, ObjClosure 40
+  2M garbage strings               762.8 ms      1 collections
+  300K garbage closures             76.5 ms      0 collections
+  2M garbage strings, 400K live    744.7 ms      0 collections
+  one full collection, 400K live   15.62 ms
+== build 5 round 3
+  sizeof(Obj) 8, ObjString 16, ObjUpvalue 40, ObjClosure 32
+  2M garbage strings               714.5 ms     45 collections
+  300K garbage closures             54.7 ms     20 collections
+  2M garbage strings, 400K live   1063.4 ms      2 collections
+  one full collection, 400K live   15.90 ms
